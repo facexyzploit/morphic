@@ -48,6 +48,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 3. **Search System**
    - Multiple providers: Tavily (default), SearXNG (self-hosted), Exa (neural)
    - Video search support via Serper API
+   - Cryptocurrency data via CoinGecko API
    - URL-specific search capabilities
    - Configurable search depth and result limits
 

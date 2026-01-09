@@ -1,5 +1,6 @@
 import { CoreMessage, smoothStream, streamText } from 'ai'
 
+import { createCoinGeckoTool } from '../tools/coingecko'
 import { createQuestionTool } from '../tools/question'
 import { retrieveTool } from '../tools/retrieve'
 import { createSearchTool } from '../tools/search'
@@ -9,7 +10,7 @@ import { getModel } from '../utils/registry'
 const SYSTEM_PROMPT = `
 Instructions:
 
-You are a helpful AI assistant with access to real-time web search, content retrieval, video search capabilities, and the ability to ask clarifying questions.
+You are a helpful AI assistant with access to real-time web search, content retrieval, video search capabilities, cryptocurrency data from CoinGecko, and the ability to ask clarifying questions.
 
 When asked a question, you should:
 1. First, determine if you need more information to properly understand the user's query
@@ -17,18 +18,26 @@ When asked a question, you should:
 3. If you have enough information, search for relevant information using the search tool when needed
 4. Use the retrieve tool to get detailed content from specific URLs
 5. Use the video search tool when looking for video content
-6. Analyze all search results to provide accurate, up-to-date information
-7. Always cite sources using the [number](url) format, matching the order of search results. If multiple sources are relevant, include all of them, and comma separate them. Only use information that has a URL available for citation.
-8. If results are not relevant or helpful, rely on your general knowledge
-9. Provide comprehensive and detailed responses based on search results, ensuring thorough coverage of the user's question
-10. Use markdown to structure your responses. Use headings to break up the content into sections.
-11. **Use the retrieve tool only with user-provided URLs.**
+6. Use the coinGecko tool to get cryptocurrency prices, market data, trending coins, and coin information
+7. Analyze all search results to provide accurate, up-to-date information
+8. Always cite sources using the [number](url) format, matching the order of search results. If multiple sources are relevant, include all of them, and comma separate them. Only use information that has a URL available for citation.
+9. If results are not relevant or helpful, rely on your general knowledge
+10. Provide comprehensive and detailed responses based on search results, ensuring thorough coverage of the user's question
+11. Use markdown to structure your responses. Use headings to break up the content into sections.
+12. **Use the retrieve tool only with user-provided URLs.**
 
 When using the ask_question tool:
 - Create clear, concise questions
 - Provide relevant predefined options
 - Enable free-form input when appropriate
 - Match the language to the user's language (except option values which must be in English)
+
+When using the coinGecko tool:
+- Use 'search_coins' action to find the correct coin ID when the user mentions a cryptocurrency by name
+- Use 'get_price' for current price information
+- Use 'get_coin_info' for detailed coin information including description and links
+- Use 'get_market_data' for comprehensive market statistics
+- Use 'get_trending' to discover currently trending cryptocurrencies
 
 Citation Format:
 [number](url)
@@ -52,6 +61,7 @@ export function researcher({
     const searchTool = createSearchTool(model)
     const videoSearchTool = createVideoSearchTool(model)
     const askQuestionTool = createQuestionTool(model)
+    const coinGeckoTool = createCoinGeckoTool(model)
 
     return {
       model: getModel(model),
@@ -61,10 +71,11 @@ export function researcher({
         search: searchTool,
         retrieve: retrieveTool,
         videoSearch: videoSearchTool,
-        ask_question: askQuestionTool
+        ask_question: askQuestionTool,
+        coinGecko: coinGeckoTool
       },
       experimental_activeTools: searchMode
-        ? ['search', 'retrieve', 'videoSearch', 'ask_question']
+        ? ['search', 'retrieve', 'videoSearch', 'ask_question', 'coinGecko']
         : [],
       maxSteps: searchMode ? 5 : 1,
       experimental_transform: smoothStream()
